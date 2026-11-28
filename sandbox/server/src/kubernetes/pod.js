@@ -5,7 +5,6 @@ export const createPod=async (sandboxId)=>{
         metadata: {
             name: `sandbox-${sandboxId}`,
             labels: {
-                app: "sandbox",
                 sandboxId: sandboxId,
             },
         },

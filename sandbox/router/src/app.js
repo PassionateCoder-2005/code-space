@@ -1,52 +1,103 @@
 import express from "express";
-import morgan from "morgan";
+import http from "http";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import morgan from "morgan";
 
 const app = express();
-app.use(morgan("dev"));
-// app.use(express.json());
-// app.use(express.urlencoded({ extended: true }));
+app.use(morgan("combined"));
+
+const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+
 app.get("/api/status/healthz", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 app.get("/api/status/readyz", (req, res) => {
   res.status(200).json({ status: "ready" });
 });
+
 const proxies = {};
 const agentProxies = {};
+
 function getProxy(sandboxId) {
-    if (!proxies[sandboxId]) {
-        const targetUrl = `http://sandbox-service-${sandboxId}`;
-        proxies[sandboxId] = createProxyMiddleware({
-            target: targetUrl,
-            changeOrigin: true,
-            ws: true,
-        });
-    }
-    return proxies[sandboxId];
+  if (!proxies[sandboxId]) {
+    proxies[sandboxId] = createProxyMiddleware({
+      target: `http://sandbox-service-${sandboxId}`,
+      changeOrigin: true,
+    });
+  }
+  return proxies[sandboxId];
 }
+
 function getAgentProxy(sandboxId) {
-    if (!agentProxies[sandboxId]) {
-        const targetUrl = `http://sandbox-service-${sandboxId}:3000`;
-        agentProxies[sandboxId] = createProxyMiddleware({
-            target: targetUrl,
-            changeOrigin: true,
-            ws: true,
-        });
-    }
-    return agentProxies[sandboxId];
+  if (!agentProxies[sandboxId]) {
+    agentProxies[sandboxId] = createProxyMiddleware({
+      target: `http://sandbox-service-${sandboxId}:3000`,
+      changeOrigin: true,
+      // Add CORS headers for the agent proxy
+      on: {
+        proxyRes: (proxyRes, req) => {
+          if (req.headers.origin !== frontendOrigin) return;
+
+          proxyRes.headers["access-control-allow-origin"] = frontendOrigin;
+          proxyRes.headers["access-control-allow-methods"] = "GET, POST, PATCH, DELETE, OPTIONS";
+          proxyRes.headers["access-control-allow-headers"] = "Content-Type, Authorization";
+
+          const vary = proxyRes.headers.vary;
+          if (!String(vary || "").split(",").some((value) => value.trim().toLowerCase() === "origin")) {
+            proxyRes.headers.vary = vary ? `${vary}, Origin` : "Origin";
+          }
+        },
+      },
+    });
+  }
+  return agentProxies[sandboxId];
 }
-// Setting up a proxy middleware to forward requests to the appropriate sandbox service based on the subdomain
+// Middleware to handle CORS for agent subdomain
+
 app.use((req, res, next) => {
-   const host = req.headers.host;
-   const sandboxId = host.split(".")[0];
-   if(host.split(".")[1] === "agent"){
-    const agentProxy = getAgentProxy(sandboxId);
-    agentProxy(req, res, next);
-   }
-   else if(host.split(".")[1] === "preview"){
-    const proxy = getProxy(sandboxId);
-    proxy(req, res, next);
-   }
- });
-export default app;
+  const hostParts = req.headers.host?.split(".");
+  if (hostParts?.[1] !== "agent") return next();
+
+  const allowedOrigin = req.get("Origin") === frontendOrigin;
+  res.vary("Origin");
+
+  if (allowedOrigin) {
+    res.setHeader("Access-Control-Allow-Origin", frontendOrigin);
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  }
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(allowedOrigin ? 204 : 403);
+  }
+
+  return next();
+});
+
+app.use((req, res, next) => {
+  const parts = req.headers.host.split(".");
+  const sandboxId = parts[0];
+  if (parts[1] === "agent") {
+    return getAgentProxy(sandboxId)(req, res, next);
+  }
+  return getProxy(sandboxId)(req, res, next);
+});
+
+const server = http.createServer(app);
+
+server.on("upgrade", (req, socket, head) => {
+  const parts = req.headers.host.split(".");
+  const sandboxId = parts[0];
+  const type = parts[1];
+  console.log(`Upgrade request: ${req.headers.host}, sandboxId: ${sandboxId}, type: ${type}`);
+
+  if (type === "agent") {
+    getAgentProxy(sandboxId).upgrade(req, socket, head);
+  } else if (type === "preview") {
+    getProxy(sandboxId).upgrade(req, socket, head);
+  } else {
+    socket.destroy();
+  }
+});
+
+export default server;

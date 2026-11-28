@@ -1,11 +1,53 @@
 import express from "express";
+import{Server} from "socket.io";
+import http from "http";
 import morgan from "morgan";
 import fs from "fs";
 import path from "path";
+import pty from "node-pty";
+import os from "os";
 const app = express();
+const server = http.createServer(app);
+
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+const shell=os.platform() === "win32" ? "powershell.exe" : "bash";
+const io = new Server(server,{
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST", "PATCH", "DELETE"],
+    },
+});
+
+const ptyProcess = pty.spawn(shell, [], {
+    name: "xterm-color",
+    cols: 80,
+    rows: 30,
+    cwd: '/workspace',
+    env: process.env,
+});
+ptyProcess.on("data", (data) => {
+    io.emit("terminal-output", data);
+});
+ptyProcess.onExit(({ exitCode,signal }) => {
+    console.log(`Terminal process exited with code ${exitCode}, signal ${signal}`);
+});
+io.on("connection", (socket) => {
+    console.log("User connected:", socket.id);
+    socket.on("terminal-input", (data) => {
+        ptyProcess.write(data);
+    });
+    socket.on("disconnect", () => {
+        console.log("User disconnected:", socket.id);
+    });
+});
+io.on("connection", (socket) => {
+    console.log("User connected:", socket.id);
+    io.on("disconnect", () => {
+        console.log("User disconnected:", socket.id);
+    });
+});
 
 const workdir="/workspace";
 
@@ -145,4 +187,4 @@ app.post("/create-files",async (req, res) => {
     });
 });
 
-export default app;
+export default server;

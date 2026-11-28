@@ -78,11 +78,11 @@ export const readFilesTool = tool(
         }
       );
 
-      writer(
-  "File contents: " +
-  JSON.stringify(result.data.result, null, 2) +
-  "\n"
-);
+//       writer(
+//   "File contents: " +
+//   JSON.stringify(result.data.result, null, 2) +
+//   "\n"
+// );
       writer("Read files successfully.\n");
 
       return JSON.stringify({
