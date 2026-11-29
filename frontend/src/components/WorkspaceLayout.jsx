@@ -4,8 +4,9 @@ import ChatPanel from './ChatPanel'
 import TerminalPanel from './TerminalPanel'
 import PreviewPanel from './PreviewPanel'
 import FileExplorer from './FileExplorer'
+import FileViewer from './FileViewer'
 import {
-  MessageSquare, Terminal, Eye, FolderOpen,
+  MessageSquare, Terminal, Eye, FileCode,
   PanelLeftClose, PanelLeftOpen, Boxes, ExternalLink,
 } from 'lucide-react'
 
@@ -20,6 +21,13 @@ export default function WorkspaceLayout() {
   const [activeTab, setActiveTab] = useState('chat')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [selectedFile, setSelectedFile] = useState(null)
+
+  // When a file is selected open the file viewer panel
+  const handleFileSelect = (path) => {
+    setSelectedFile(path)
+  }
+
+  const closeFileViewer = () => setSelectedFile(null)
 
   return (
     <div className="h-screen bg-[#0d0d0d] flex flex-col overflow-hidden">
@@ -92,22 +100,33 @@ export default function WorkspaceLayout() {
           }`}
         >
           <div className="w-56 h-full">
-            <FileExplorer onFileSelect={setSelectedFile} selectedFile={selectedFile} />
+            <FileExplorer onFileSelect={handleFileSelect} selectedFile={selectedFile} />
           </div>
         </aside>
 
-        {/* Main content */}
-        <main className="flex-1 overflow-hidden">
-          <div className={activeTab === 'chat' ? 'h-full' : 'hidden'}>
-            <ChatPanel />
-          </div>
-          <div className={activeTab === 'terminal' ? 'h-full' : 'hidden'}>
-            <TerminalPanel />
-          </div>
-          <div className={activeTab === 'preview' ? 'h-full' : 'hidden'}>
-            <PreviewPanel />
-          </div>
-        </main>
+        {/* Main content area — split vertically when a file is open */}
+        <div className="flex-1 overflow-hidden flex flex-col">
+
+          {/* File viewer — slides in from top when a file is selected */}
+          {selectedFile && (
+            <div className="border-b border-white/5 overflow-hidden flex-shrink-0" style={{ height: '45%' }}>
+              <FileViewer filePath={selectedFile} onClose={closeFileViewer} />
+            </div>
+          )}
+
+          {/* Main panels */}
+          <main className="flex-1 overflow-hidden">
+            <div className={activeTab === 'chat' ? 'h-full' : 'hidden'}>
+              <ChatPanel />
+            </div>
+            <div className={activeTab === 'terminal' ? 'h-full' : 'hidden'}>
+              <TerminalPanel />
+            </div>
+            <div className={activeTab === 'preview' ? 'h-full' : 'hidden'}>
+              <PreviewPanel />
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   )
