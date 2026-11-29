@@ -5,6 +5,7 @@ build:
   tagPolicy:
     sha256: {}
   artifacts:
+
   - image: ai-orchestration
     context: ./ai-orchestration
     docker:
@@ -12,6 +13,14 @@ build:
     sync:
       infer:
         - 'src/**'  
+
+  - image: auth
+    context: ./auth
+    docker:
+      dockerfile: dockerfile
+    sync:
+      infer:
+        - 'src/**'
 
   - image: sandbox
     context: ./sandbox/server
@@ -43,3 +52,5 @@ manifests:
     - k8s/router-service.yml
     - k8s/sandbox-deployment.yml
     - k8s/sandbox-service.yml
+    - k8s/auth-deployment.yml
+    - k8s/auth-service.yml
