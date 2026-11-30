@@ -2,6 +2,7 @@ import express from "express";
 import http from "http";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import morgan from "morgan";
+import { refreshTTL } from "./config/redis.js";
 
 const app = express();
 app.use(morgan("combined"));
@@ -74,9 +75,10 @@ app.use((req, res, next) => {
   return next();
 });
 
-app.use((req, res, next) => {
+app.use(async(req, res, next) => {
   const parts = req.headers.host.split(".");
   const sandboxId = parts[0];
+  await refreshTTL(sandboxId); // Refresh the TTL for the sandbox key in Redis
   if (parts[1] === "agent") {
     return getAgentProxy(sandboxId)(req, res, next);
   }

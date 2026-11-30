@@ -3,6 +3,7 @@ import morgan from "morgan";
 import { v7 as uuid } from 'uuid';
 import { createPod } from "./kubernetes/pod.js";
 import { createService } from "./kubernetes/service.js";
+import { createSandboxKey } from "./config/redis.js";
 const app= express();
 app.use(express.json());
 app.use(morgan("dev"));
@@ -18,6 +19,7 @@ app.post("/api/sandbox/create", async (req, res) => {
   await Promise.all([
     createPod(sandboxId),
     createService(sandboxId),
+    createSandboxKey(sandboxId)
   ]);
   return res.status(201).json({
     status: "created",

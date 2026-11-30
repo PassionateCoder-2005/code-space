@@ -94,3 +94,15 @@ export const createPod=async (sandboxId)=>{
      return response
 
 }
+
+
+export const deletePod=async (sandboxId)=>{
+    const response=await k8sApi.deleteNamespacedPod({
+        name:`sandbox-${sandboxId}`,
+        namespace:"default"
+    },{
+        gracePeriodSeconds:0,
+    })
+    return response
+
+    };
