@@ -21,7 +21,14 @@ build:
     sync:
       infer:
         - 'src/**'
-
+  - image: notification
+    context: ./notification
+    docker:
+      dockerfile: dockerfile
+    sync:
+      infer:
+        - 'src/**'
+        
   - image: sandbox
     context: ./sandbox/server
     docker:
@@ -54,3 +61,5 @@ manifests:
     - k8s/sandbox-service.yml
     - k8s/auth-deployment.yml
     - k8s/auth-service.yml
+    - k8s/notification-deployment.yml
+    - k8s/notification-service.yml

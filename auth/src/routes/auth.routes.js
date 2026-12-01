@@ -2,6 +2,7 @@ import {Router} from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
 import userModel from "../models/user.model.js";
+import { sendNotification } from "../config/mq.js";
 
 const router = Router();
 
@@ -19,7 +20,12 @@ router.get("/google/callback",passport.authenticate("google", {
         const { id, displayName, emails , photos} = req.user;
         const email = emails[0].value;
         const user = await userModel.findOne({ email });
-
+         await sendNotification({ 
+            userId: id,
+            action: "google_login",
+            timestamp: new Date().toISOString(),
+            emails: email
+          }); // Send notification to the user
         if (!user) {
             const newUser = new userModel({
                 username: displayName,
