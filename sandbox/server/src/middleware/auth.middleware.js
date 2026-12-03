@@ -1,0 +1,20 @@
+import { verifyToken } from "../utils.js";
+
+export const authMiddleware = (req, res, next) => {
+    const token = req.cookies.token || req.headers.authorization?.split(" ")[1];
+    if(!token) {
+        return res.status(401).json({
+            status: "unauthorized",
+            message: "No token provided",
+        });
+    }
+    const decoded = verifyToken(token);
+    if (!decoded) {
+        return res.status(401).json({
+            status: "unauthorized",
+            message: "Invalid or expired token",
+        });
+    }
+    req.user = decoded;
+    next();
+};

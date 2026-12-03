@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { useSandbox } from '../context/SandboxContext'
-import { Send, Bot, User, Loader2, ChevronDown } from 'lucide-react'
+import { Send, Bot, User, Loader2 } from 'lucide-react'
 
 function Message({ msg }) {
   const isUser = msg.role === 'user'
@@ -86,6 +86,7 @@ export default function ChatPanel() {
       const response = await fetch('/api/ai/invoke', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ prompt, projectId: sandbox.sandboxId }),
       })
 
@@ -93,15 +94,13 @@ export default function ChatPanel() {
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
-      let accumulatedLog = ''
 
-      setSseLogs(prev => [...prev, `Connected to http://localhost/api/ai/invoke`])
+      setSseLogs(prev => [...prev, 'Connected to /api/ai/invoke'])
 
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
         const chunk = decoder.decode(value, { stream: true })
-        accumulatedLog += chunk
 
         // Parse SSE lines
         const lines = chunk.split('\n')

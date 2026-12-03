@@ -10,8 +10,7 @@ const subscriber = new Redis(process.env.REDIS_URL); // For listening to message
 export async function createSandboxKey(sandboxId) {
     await redis.set(`sandbox:${sandboxId}`, JSON.stringify({
         status: 'active',
-    }),"EX", 60);  
-   
+    }),"EX", 60*20);    
 }
 
 

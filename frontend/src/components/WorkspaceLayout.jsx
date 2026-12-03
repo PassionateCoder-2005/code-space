@@ -6,8 +6,8 @@ import PreviewPanel from './PreviewPanel'
 import FileExplorer from './FileExplorer'
 import FileViewer from './FileViewer'
 import {
-  MessageSquare, Terminal, Eye, FileCode,
-  PanelLeftClose, PanelLeftOpen, Boxes, ExternalLink,
+  MessageSquare, Terminal, Eye,
+  PanelLeftClose, PanelLeftOpen, Boxes, ExternalLink, ArrowLeft,
 } from 'lucide-react'
 
 const TABS = [
@@ -17,7 +17,7 @@ const TABS = [
 ]
 
 export default function WorkspaceLayout() {
-  const { sandbox } = useSandbox()
+  const { sandbox, exitSandbox } = useSandbox()
   const [activeTab, setActiveTab] = useState('chat')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [selectedFile, setSelectedFile] = useState(null)
@@ -33,20 +33,29 @@ export default function WorkspaceLayout() {
     <div className="h-screen bg-[#0d0d0d] flex flex-col overflow-hidden">
       {/* Top bar */}
       <header className="flex items-center gap-3 px-4 py-2.5 border-b border-white/5 bg-zinc-900/90 backdrop-blur-sm flex-shrink-0 z-10">
+        {/* Back to projects */}
+        <button
+          onClick={exitSandbox}
+          className="p-1.5 hover:bg-white/10 rounded-lg text-zinc-400 hover:text-zinc-200 transition-colors"
+          title="Back to projects"
+        >
+          <ArrowLeft size={16} />
+        </button>
+
         {/* Logo */}
-        <div className="flex items-center gap-2 mr-2">
+        <div className="flex items-center gap-2 mr-1">
           <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center">
             <Boxes size={13} className="text-white" />
           </div>
           <span className="text-sm font-bold bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent hidden sm:block">
-            AI Sandbox
+            {sandbox?.projectName || 'AI Sandbox'}
           </span>
         </div>
 
         {/* Sandbox info pill */}
-        <div className="flex items-center gap-2 bg-zinc-800 border border-white/10 rounded-full px-3 py-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-          <span className="text-xs text-zinc-400 font-mono">{sandbox?.sandboxId}</span>
+        <div className="flex items-center gap-2 bg-zinc-800 border border-white/10 rounded-full px-3 py-1 max-w-[200px] sm:max-w-xs">
+          <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse flex-shrink-0" />
+          <span className="text-xs text-zinc-400 font-mono truncate">{sandbox?.sandboxId}</span>
         </div>
 
         {/* Spacer */}

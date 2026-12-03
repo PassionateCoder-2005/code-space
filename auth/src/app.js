@@ -5,10 +5,15 @@ import cookieParser from "cookie-parser";
 import jwt from "jsonwebtoken";
 import {Strategy as GoogleStrategy} from "passport-google-oauth20";
 import router from "./routes/auth.routes.js";
+import cors from "cors";
 const app = express();
 app.use(express.json());
 app.use(passport.initialize());
 app.use(cookieParser());
+app.use(cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+}));
 dotenv.config();
 passport.use(
     new GoogleStrategy(

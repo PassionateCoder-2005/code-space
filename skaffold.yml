@@ -38,7 +38,13 @@ build:
     context: ./sandbox/template
     docker:
       dockerfile: dockerfile
-
+  - image: sync-agent
+    context: ./sandbox/sync-agent
+    docker:
+      dockerfile: dockerfile 
+    sync:
+      infer:
+        - 'src/**'
   - image: router
     context: ./sandbox/router
     docker:
@@ -63,3 +69,4 @@ manifests:
     - k8s/auth-service.yml
     - k8s/notification-deployment.yml
     - k8s/notification-service.yml
+    

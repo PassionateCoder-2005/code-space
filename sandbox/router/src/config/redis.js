@@ -14,7 +14,7 @@ export async function refreshTTL(sandboxId) {
     const key = `sandbox:${sandboxId}`;
     const exists = await redis.exists(key);
     if (exists) {
-        await redis.expire(key, 60); // Reset TTL to 60 seconds
+        await redis.expire(key, 60*20); // Refresh TTL to 20 minutes
         console.log(`TTL refreshed for sandbox:${sandboxId}`);
     }
 }

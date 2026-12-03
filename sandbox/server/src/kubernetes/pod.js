@@ -1,6 +1,6 @@
 import { k8sApi } from "./config.js";
 
-export const createPod=async (sandboxId)=>{
+export const createPod=async (sandboxId,projectId)=>{
     const podManifest = {
         metadata: {
             name: `sandbox-${sandboxId}`,
@@ -82,6 +82,67 @@ export const createPod=async (sandboxId)=>{
                         name: "workspace-volume",
                         mountPath: "/workspace",
                     },
+                ],
+            },
+            {
+                image:"sync-agent",
+                imagePullPolicy:"IfNotPresent",
+                name:"sync-agent-container",
+                resources: {
+                    limits: {
+                        cpu: "500m",
+                        memory: "1Gi",
+                    },
+                    requests: {
+                        cpu: "250m",
+                        memory: "500Mi",
+                    },
+                },
+                ports: [
+                    {
+                        containerPort: 3001,
+                        name: "http",
+                    },
+                ],
+                volumeMounts: [
+                    {
+                        name: "workspace-volume",
+                        mountPath: "/workspace",
+                    },
+                ],
+                env: [
+                    {
+                        name: "PROJECT_ID",
+                        value: projectId,
+                    },
+                    {
+                        name: "AWS_ACCESS_KEY_ID",
+                        valueFrom: {
+                            secretKeyRef: {
+                                name: "aws",
+                                key: "AWS_ACCESS_KEY_ID",
+                            },
+                        },
+                        
+                    },
+                    {
+                        name: "AWS_SECRET_ACCESS_KEY",
+                        valueFrom: {
+                            secretKeyRef: {
+                                name: "aws",
+                                key: "AWS_SECRET_ACCESS_KEY",
+                            },
+                        },
+                    },
+                    {
+                        name: "AWS_REGION",
+                        valueFrom: {
+                            secretKeyRef: {
+                                name: "aws",
+                                key: "AWS_REGION",
+                            },
+                        },
+                    }
                 ],
             }
             ]
